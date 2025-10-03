@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Pagamentos - Ballet Infantil | Emily </title>
+    <style>
+        /* ------------------------
+           CSS REVISADO (Turmas)
+           ------------------------ */
+        :root {
+            --primary-color: #d63384; /* Rosa/Magenta do Ballet */
+            --secondary-color: #ff9900; /* Laranja/Amarelo de Destaque */
+            --bg-light: #f9f9f9;
+            --text-dark: #333;
+            --border-light: #e0e0e0;
+            --shadow-subtle: 0 2px 4px rgba(0, 0, 0, 0.05);
+            --pending-bg: #fff8e6;
+            --quitado-bg: #e6ffed;
+            --paid-color: #1e7e34; /* Cor para valores pagos */
+            --remaining-color: #dc3545; /* Cor para valores restantes (pendência) */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            line-height: 1.6;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+            font-weight: 300;
+        }
+        
+        h2 {
+            border-bottom: 2px solid var(--border-light);
+            padding-bottom: 5px;
+            margin-top: 30px;
+            color: var(--primary-color);
+            font-weight: 400;
+            font-size: 1.5em;
+        }
+
+        /* Controles (Busca e Botões de Ação) */
+        #controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-light);
+        }
+        
+        #controls-actions {
+             display: flex;
+             gap: 10px;
+        }
+
+        #search-input {
+            padding: 10px 15px;
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            width: 300px;
+            transition: border-color 0.3s;
+        }
+        #search-input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+        
+        #btn-editar-turmas, #controls-actions button:last-child {
+             padding: 10px 15px;
+             border: none;
+             border-radius: 6px;
+             cursor: pointer;
+             font-weight: 600;
+             transition: background-color 0.3s;
+             white-space: nowrap;
+        }
+
+        #btn-editar-turmas {
+             background-color: var(--secondary-color);
+             color: white;
+        }
+        
+        #btn-editar-turmas:hover {
+            background-color: #cc7a00;
+        }
+        
+        #controls-actions button:last-child {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        #controls-actions button:last-child:hover {
+            background-color: #a32267;
+        }
+
+        /* Formulário de Cadastro e Edição (Mantido) */
+        #form-container {
+            background-color: #ffffff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            border-left: 6px solid var(--primary-color);
+            display: none;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { font-weight: 600; margin-bottom: 8px; display: block; }
+        .form-group input, .form-group select { padding: 12px; border: 1px solid var(--border-light); border-radius: 6px; font-size: 1em; width: 100%; box-sizing: border-box; }
+        .form-row { display: flex; gap: 20px; }
+        .form-row .form-group { flex: 1; }
+        #add-edit-form button { padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 700; transition: all 0.3s; margin-top: 15px; min-width: 100px; }
+        #submit-button { background-color: #28a745; color: white; }
+        #submit-button:hover { background-color: #1e7e34; }
+        #add-edit-form button[type="button"] { background-color: #6c757d; color: white; }
+
+        /* Painel de Turmas */
+        #turmas-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        .turma-card {
+            background-color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            border-top: 5px solid var(--primary-color);
+        }
+
+        .turma-header {
+            padding: 15px 20px;
+            background-color: var(--primary-color);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .turma-header h3 {
+            margin: 0;
+            font-size: 1.4em;
+            font-weight: 600;
+        }
+
+        .turma-total-pendencia {
+            font-size: 1.3em;
+            font-weight: 700;
+            background-color: #ffc107; /* Amarelo de Alerta */
+            color: #333;
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        /* Lista de Alunos */
+        .aluno-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .aluno-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border-light);
+            transition: background-color 0.2s;
+            cursor: pointer;
+            flex-wrap: wrap; 
+        }
+
+        .aluno-item:hover {
+            background-color: #fff7fa;
+        }
+        
+        .aluno-nome {
+            font-weight: 600;
+            flex-grow: 1;
+            min-width: 100px; 
+            display: flex; /* Para alinhar o percentual */
+            align-items: center;
+        }
+        
+        /* NOVO: Estilo para o percentual */
+        .aluno-percent {
+            font-size: 0.8em;
+            font-weight: 700;
+            margin-left: 10px;
+            padding: 3px 6px;
+            border-radius: 4px;
+            background-color: #fce4ec; /* Rosa claro */
+            color: var(--primary-color);
+        }
+        
+        /* Container para os valores lado a lado */
+        .aluno-valores {
+            display: flex;
+            gap: 15px; 
+            font-size: 0.95em;
+            white-space: nowrap;
+        }
+
+        /* Estilos para o valor pago */
+        .aluno-valor-pago {
+            font-weight: 500;
+            color: var(--paid-color);
+        }
+        
+        /* Estilos para o valor restante */
+        .aluno-valor-restante {
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        /* Status: Pendente */
+        .aluno-status-pendente .aluno-valor-restante {
+            background-color: var(--pending-bg);
+            color: var(--remaining-color);
+        }
+        
+        /* Status: Quitada */
+        .aluno-status-quitado .aluno-valor-restante {
+            background-color: var(--quitado-bg);
+            color: var(--paid-color);
+        }
+        
+        /* Estilo para lista vazia */
+        .turma-card p {
+            padding: 20px;
+            text-align: center;
+            color: #888;
+        }
+        
+        /* Responsividade */
+        @media (max-width: 500px) {
+            .aluno-item {
+                 flex-direction: column;
+                 align-items: flex-start;
+            }
+            .aluno-nome {
+                margin-bottom: 5px;
+            }
+            .aluno-valores {
+                width: 100%;
+                justify-content: space-between;
+                font-size: 0.85em; /* Reduz a fonte no mobile */
+            }
+        }
+        @media (max-width: 900px) {
+            .form-row { flex-direction: column; gap: 0; }
+            #controls { flex-direction: column; gap: 15px; align-items: stretch; }
+            #controls-actions { flex-direction: column; width: 100%; gap: 5px;}
+            #search-input { width: 100%; }
+            #turmas-panel { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🩰 Gestão de Pagamentos - Ballet Infantil | Emily</h1>
+
+    <div id="controls">
+        <input type="text" id="search-input" placeholder="Buscar por nome..." aria-label="Buscar por nome">
+        <div id="controls-actions">
+             <button id="btn-editar-turmas" onclick="openTurmaEditor()">Editar Turmas/Valores</button>
+             <button onclick="document.getElementById('form-container').style.display='block'; resetForm(false); document.getElementById('nome').focus();">Adicionar Novo Cadastro</button>
+        </div>
+    </div>
+
+    <div id="form-container">
+        <h2><span id="form-title">Adicionar Nova Pessoa</span></h2>
+        <form id="add-edit-form">
+            <input type="hidden" id="registro-id" value="">
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="nome">Nome da Pessoa:</label>
+                    <input type="text" id="nome" required>
+                </div>
+                <div class="form-group">
+                    <label for="turma">Turma:</label>
+                    <select id="turma" required>
+                        <option value="">Selecione a Turma</option>
+                        </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                 <div class="form-group">
+                    <label for="valorTotal">Valor Total (R$):</label>
+                    <input type="number" id="valorTotal" min="0" step="0.01" value="0.00" required readonly>
+                </div>
+                <div class="form-group">
+                    <label for="valorPago">Valor Já Pago (R$):</label>
+                    <input type="number" id="valorPago" min="0" step="0.01" value="0.00" required>
+                </div>
+                <div class="form-group">
+                    <label for="valorFaltante">Valor Faltante (R$):</label>
+                    <input type="number" id="valorFaltante" value="0.00" readonly>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="dataPrimeira">Data da 1ª Parcela:</label>
+                    <input type="date" id="dataPrimeira">
+                </div>
+                <div class="form-group">
+                    <label for="dataFinal">Data do Pagamento Final (Quitação):</label>
+                    <input type="date" id="dataFinal">
+                </div>
+            </div>
+
+            <button type="submit" id="submit-button">Salvar</button>
+            <button type="button" onclick="resetForm(true)">Cancelar</button>
+        </form>
+    </div>
+
+    <h2>Situação por Turma</h2>
+    <div id="turmas-panel">
+        </div>
+    
+    <p id="no-data-message" style="text-align: center; margin-top: 30px; font-weight: 600; display: none;">Nenhum cadastro encontrado. Adicione um novo aluno acima.</p>
+
+
+    <script>
+        /* ------------------------
+           JavaScript
+           ------------------------ */
+
+        // Chaves do localStorage
+        const VALORES_TURMAS_KEY = 'balletValoresTurmas';
+        const PAGAMENTOS_KEY = 'balletPagamentos';
+        
+        let pagamentos = [];
+        let VALORES_TURMAS = {}; 
+
+        // --- Funções de Ajuda e Inicialização ---
+        
+        const loadTurmaValues = () => {
+            const storedValues = localStorage.getItem(VALORES_TURMAS_KEY);
+            if (storedValues) {
+                VALORES_TURMAS = JSON.parse(storedValues);
+            } else {
+                // VALORES PADRÃO CORRETOS
+                VALORES_TURMAS = {
+                    'Mirim': 250.00,
+                    'Infantil': 210.00,
+                    'Infanto Juvenil': 200.00,
+                    'Jazz': 140.00
+                };
+                saveTurmaValues();
+            }
+            updateTurmaSelect();
+        };
+
+        const saveTurmaValues = () => {
+            localStorage.setItem(VALORES_TURMAS_KEY, JSON.stringify(VALORES_TURMAS));
+        };
+        
+        const updateTurmaSelect = () => {
+            const selectTurma = document.getElementById('turma');
+            const currentValue = selectTurma.value; 
+
+            selectTurma.innerHTML = '<option value="">Selecione a Turma</option>';
+            
+            const turmasOrdenadas = Object.keys(VALORES_TURMAS).sort();
+            
+            turmasOrdenadas.forEach(turma => {
+                const option = document.createElement('option');
+                option.value = turma;
+                option.textContent = `${turma} (R$ ${VALORES_TURMAS[turma].toFixed(2).replace('.', ',')})`;
+                selectTurma.appendChild(option);
+            });
+            
+            selectTurma.value = currentValue;
+        };
+        
+        const formatCurrency = (value) => {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+        };
+        
+        // --- Lógica de Renderização do Painel de Turmas (ATUALIZADA) ---
+
+        const renderTurmasPanel = (dataToRender = pagamentos) => {
+            const panel = document.getElementById('turmas-panel');
+            panel.innerHTML = '';
+            
+            const noDataMsg = document.getElementById('no-data-message');
+
+            if (pagamentos.length === 0) {
+                noDataMsg.style.display = 'block';
+                return;
+            }
+            noDataMsg.style.display = 'none';
+
+            // 1. Agrupar e Calcular Totais por Turma
+            const turmasData = {};
+            const turmaNames = Object.keys(VALORES_TURMAS).sort();
+            
+            turmaNames.forEach(turma => {
+                turmasData[turma] = {
+                    totalPendencia: 0,
+                    alunos: [],
+                    totalAlunos: 0
+                };
+            });
+            
+            dataToRender.forEach(registro => {
+                const turma = registro.turma;
+                if (turmasData[turma]) {
+                    turmasData[turma].totalPendencia += registro.valorFaltante;
+                    turmasData[turma].alunos.push(registro);
+                    turmasData[turma].totalAlunos++;
+                }
+            });
+
+            // 2. Renderizar os Cards das Turmas
+            turmaNames.forEach(turma => {
+                const data = turmasData[turma];
+                
+                if (data.alunos.length === 0 && dataToRender === pagamentos) {
+                    return; 
+                }
+
+                const card = document.createElement('div');
+                card.classList.add('turma-card');
+                
+                const totalFormatado = formatCurrency(data.totalPendencia);
+
+                let alunoListHTML = '';
+                
+                data.alunos.sort((a, b) => {
+                    const statusA = a.valorFaltante > 0.01 ? 0 : 1;
+                    const statusB = b.valorFaltante > 0.01 ? 0 : 1;
+                    
+                    if (statusA !== statusB) {
+                        return statusA - statusB; 
+                    }
+                    return a.nome.localeCompare(b.nome);
+                });
+
+
+                data.alunos.forEach(aluno => {
+                    const isQuitado = aluno.valorFaltante <= 0.01;
+                    const statusClass = isQuitado ? 'aluno-status-quitado' : 'aluno-status-pendente';
+                    
+                    const valorRestanteTexto = isQuitado ? 'Quitado' : formatCurrency(aluno.valorFaltante);
+                    const valorPagoFormatado = formatCurrency(aluno.valorPago);
+                    
+                    // CÁLCULO DO PERCENTUAL PAGO
+                    let percentualPago = 0;
+                    if (aluno.valorTotal > 0) {
+                        percentualPago = ((aluno.valorPago / aluno.valorTotal) * 100).toFixed(0);
+                    }
+
+                    alunoListHTML += `
+                        <li class="aluno-item ${statusClass}" onclick="editRegistro('${aluno.id}')">
+                            <span class="aluno-nome">
+                                ${aluno.nome} 
+                                <span class="aluno-percent">${percentualPago}% Pago</span>
+                            </span>
+                            <div class="aluno-valores">
+                                <span class="aluno-valor-pago">PAGO: ${valorPagoFormatado}</span>
+                                <span class="aluno-valor-restante">RESTA: ${valorRestanteTexto}</span>
+                            </div>
+                        </li>
+                    `;
+                });
+                
+                if (alunoListHTML === '' && dataToRender !== pagamentos) {
+                    return;
+                }
+
+                card.innerHTML = `
+                    <div class="turma-header">
+                        <h3>${turma} (${data.alunos.length} ${data.alunos.length === 1 ? 'aluno' : 'alunos'})</h3>
+                        <span class="turma-total-pendencia">Resta: ${totalFormatado}</span>
+                    </div>
+                    ${alunoListHTML ? `<ul class="aluno-list">${alunoListHTML}</ul>` : '<p>Nenhum aluno cadastrado nesta turma.</p>'}
+                `;
+                
+                panel.appendChild(card);
+            });
+            
+            if (dataToRender !== pagamentos && panel.children.length === 0) {
+                 panel.innerHTML = `<p style="text-align: center; color: #888; padding: 20px;">Nenhum aluno encontrado com este nome.</p>`;
+            }
+        };
+
+
+        // --- Funções CRUD e Cálculos (Mantidas) ---
+
+        const calcularValores = () => {
+            const valorTotal = parseFloat(document.getElementById('valorTotal').value) || 0;
+            const valorPago = parseFloat(document.getElementById('valorPago').value) || 0;
+            
+            const valorFaltante = Math.max(0, valorTotal - valorPago); 
+            document.getElementById('valorFaltante').value = valorFaltante.toFixed(2);
+        };
+
+        const openTurmaEditor = () => {
+            let promptText = "Edite o nome da turma e seu valor total. \n\nUse o formato: Nome da Turma: Valor (com ponto decimal). \nSepare cada turma por uma nova linha.\n\n";
+            
+            let currentValuesString = '';
+            const turmasOrdenadas = Object.keys(VALORES_TURMAS).sort();
+            turmasOrdenadas.forEach(turma => {
+                currentValuesString += `${turma}: ${VALORES_TURMAS[turma].toFixed(2)}\n`;
+            });
+
+            const newValuesString = prompt(promptText, currentValuesString.trim());
+            
+            if (newValuesString !== null) {
+                const newValues = {};
+                const lines = newValuesString.split('\n').filter(line => line.trim() !== '');
+
+                let isValid = true;
+                
+                lines.forEach(line => {
+                    const parts = line.split(':').map(p => p.trim());
+                    if (parts.length === 2) {
+                        const turmaName = parts[0];
+                        const valor = parseFloat(parts[1]);
+                        
+                        if (!isNaN(valor) && valor >= 0 && turmaName !== '') {
+                            newValues[turmaName] = parseFloat(valor.toFixed(2));
+                        } else {
+                            isValid = false;
+                        }
+                    } else {
+                        isValid = false;
+                    }
+                });
+
+                if (isValid && Object.keys(newValues).length > 0) {
+                    VALORES_TURMAS = newValues;
+                    saveTurmaValues();
+                    updateTurmaSelect();
+                    renderTurmasPanel(); 
+                    alert('Nomes e valores das turmas atualizados com sucesso!');
+                } else {
+                    alert('Formato inválido ou lista vazia. Use "Nome da Turma: Valor.xx". Nenhuma alteração foi salva.');
+                }
+            }
+        };
+        window.openTurmaEditor = openTurmaEditor;
+
+        document.getElementById('turma').addEventListener('change', (e) => {
+            const turma = e.target.value;
+            const valor = VALORES_TURMAS[turma] || 0.00;
+            document.getElementById('valorTotal').value = valor.toFixed(2);
+            calcularValores();
+        });
+
+        document.getElementById('valorPago').addEventListener('input', calcularValores);
+
+        document.getElementById('add-edit-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const registroId = document.getElementById('registro-id').value;
+            const nome = document.getElementById('nome').value.trim();
+            const turma = document.getElementById('turma').value;
+            const valorTotal = parseFloat(document.getElementById('valorTotal').value);
+            const valorPago = parseFloat(document.getElementById('valorPago').value);
+            const valorFaltante = parseFloat(document.getElementById('valorFaltante').value);
+            const dataPrimeira = document.getElementById('dataPrimeira').value;
+            const dataFinal = document.getElementById('dataFinal').value;
+            
+            if (nome === '' || turma === '') {
+                 alert('Nome e Turma são obrigatórios.');
+                 return;
+            }
+            
+            const novoRegistro = {
+                nome,
+                turma,
+                valorTotal: parseFloat(valorTotal.toFixed(2)),
+                valorPago: parseFloat(valorPago.toFixed(2)),
+                valorFaltante: parseFloat(valorFaltante.toFixed(2)),
+                dataPrimeira,
+                dataFinal,
+            };
+
+            if (registroId) {
+                const index = pagamentos.findIndex(r => r.id === registroId);
+                if (index !== -1) {
+                    pagamentos[index] = { id: registroId, ...novoRegistro };
+                }
+            } else {
+                novoRegistro.id = Date.now().toString(); 
+                pagamentos.push(novoRegistro);
+            }
+
+            localStorage.setItem(PAGAMENTOS_KEY, JSON.stringify(pagamentos));
+            renderTurmasPanel();
+            resetForm(true); 
+        });
+
+        const editRegistro = (id) => {
+            const registro = pagamentos.find(r => r.id === id);
+            if (!registro) return;
+
+            updateTurmaSelect(); 
+            
+            document.getElementById('registro-id').value = registro.id;
+            document.getElementById('nome').value = registro.nome;
+            document.getElementById('turma').value = registro.turma; 
+            document.getElementById('valorTotal').value = registro.valorTotal.toFixed(2);
+            document.getElementById('valorPago').value = registro.valorPago.toFixed(2);
+            document.getElementById('valorFaltante').value = registro.valorFaltante.toFixed(2);
+            document.getElementById('dataPrimeira').value = registro.dataPrimeira;
+            document.getElementById('dataFinal').value = registro.dataFinal;
+
+            document.getElementById('form-title').textContent = 'Editar Pessoa';
+            document.getElementById('submit-button').textContent = 'Salvar Edição';
+            document.getElementById('form-container').style.display = 'block';
+            document.getElementById('nome').focus();
+        };
+        window.editRegistro = editRegistro;
+
+        const deleteRegistro = (id) => {
+            if (confirm('Tem certeza que deseja excluir este registro?')) {
+                pagamentos = pagamentos.filter(r => r.id !== id);
+                localStorage.setItem(PAGAMENTOS_KEY, JSON.stringify(pagamentos));
+                renderTurmasPanel();
+            }
+        };
+        window.deleteRegistro = deleteRegistro;
+
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase().trim();
+            
+            if (searchTerm === '') {
+                renderTurmasPanel(pagamentos);
+                return;
+            }
+            
+            const filteredData = pagamentos.filter(registro => 
+                registro.nome.toLowerCase().includes(searchTerm)
+            );
+            
+            renderTurmasPanel(filteredData);
+        });
+
+        const resetForm = (hide = false) => {
+            document.getElementById('add-edit-form').reset();
+            document.getElementById('registro-id').value = '';
+            document.getElementById('valorTotal').value = '0.00';
+            document.getElementById('valorFaltante').value = '0.00';
+            document.getElementById('form-title').textContent = 'Adicionar Nova Pessoa';
+            document.getElementById('submit-button').textContent = 'Salvar';
+            
+            if (hide) {
+                document.getElementById('form-container').style.display = 'none';
+            }
+        };
+        window.resetForm = resetForm;
+
+        // --- Inicialização ---
+        const loadFromLocalStorage = () => {
+            const data = localStorage.getItem(PAGAMENTOS_KEY);
+            if (data) {
+                pagamentos = JSON.parse(data);
+            }
+        };
+        
+        window.onload = () => {
+            loadTurmaValues();
+            loadFromLocalStorage();
+            renderTurmasPanel(); 
+        };
+    </script>
+
+</body>
+</html>
